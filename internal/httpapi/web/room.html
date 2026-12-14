@@ -1,0 +1,108 @@
+{{/* The same room twice: wide for a desk, tall for a phone. The invisible routes
+     tell the script where capsules travel in each of them. */}}
+{{define "sign-tall"}}
+<svg class="tall" viewBox="0 0 390 284" aria-hidden="true">
+  <g class="sign"><text class="sign-cast" x="24" y="130">hook</text><text class="sign-cast" x="38" y="246">relay</text><text class="sign-side" x="19" y="125">hook</text><text class="sign-side" x="33" y="241">relay</text><text class="sign-face" x="14" y="120">hook</text><text class="sign-face" x="28" y="236">relay</text></g>
+</svg>
+{{end}}
+
+{{define "room-wide"}}
+<svg class="room wide" viewBox="0 0 1440 820" aria-hidden="true">
+  <path class="beam" d="M60-400L520-400L1120 612H640Z"/><path class="beam" d="M640-400L820-400L1420 612H1240Z"/>
+  <path class="c-dado" d="M-2000 612H3500V752H-2000Z"/><path class="c-dado-lit" d="M640 612H1120L1203 752H723ZM1240 612H1420L1503 752H1323Z"/>
+  <path class="c-floor" d="M-2000 752H3500V900H-2000Z"/><path class="c-floor-lit" d="M-60 764H200L120 830H-200ZM420 764H660L650 830H370ZM880 764H1100L1160 830H900ZM1320 764H1540L1690 830H1410Z"/>
+  <path class="ink" d="M-2000 612H3500M-2000 752H3500"/><path class="c-wood-light" d="M-2000 604H3500V620H-2000Z"/><path class="ink thin" d="M-2000 604H3500M-2000 620H3500"/>
+
+  <defs>
+    <path id="loop-w" d="M236 350V88Q236 40 188 40H112Q64 40 64 88V270Q64 340 134 340H250"/>
+    <path id="pipe-w" d="M236 560V356M252 340H1168Q1238 340 1238 410V490M540 340V540M870 340V540M540 428H620M870 428H950M1238 428H1318"/>
+    <mask id="hollow-lw" maskUnits="userSpaceOnUse" x="0" y="0" width="320" height="420"><path class="mask-all" d="M0 0H320V420H0Z"/><use href="#loop-w" class="mask-bore"/></mask>
+    <mask id="hollow-w" maskUnits="userSpaceOnUse" x="-20" y="-20" width="1500" height="860"><path class="mask-all" d="M-20-20H1480V840H-20Z"/><use href="#pipe-w" class="mask-bore"/></mask>
+  </defs>
+  <use href="#loop-w" class="pipe-cast" transform="translate(14 18)"/><use href="#loop-w" class="pipe-glass"/>
+  <g data-layer="behind"></g>
+  <use href="#loop-w" class="pipe-wall" mask="url(#hollow-lw)"/><use href="#loop-w" class="pipe-shine" transform="translate(-7-7)"/>
+  <g class="sign"><text class="sign-cast" x="96" y="256">hookrelay</text><text class="sign-side" x="88" y="247">hookrelay</text><text class="sign-face" x="80" y="238">hookrelay</text></g>
+
+  <g transform="translate(322 452) rotate(-3) scale(.94)"><use href="#portrait"/></g>
+  <use href="#desk-closed" transform="translate(1150 622)"/>
+  <g transform="translate(1020 418) rotate(-4) scale(.86)"><use href="#neon-board"/><g class="neon" transform="translate(0 2) scale(.64)"><use class="halo" href="#neon-closed"/><use class="tube-light" href="#neon-closed"/></g></g>
+  <g transform="translate(54 434) scale(.86)"><g class="bird"><use href="#pigeon-body"/><g class="head"><use href="#pigeon-head"/><use href="#cap"/></g></g></g>
+  <g transform="translate(506 434) scale(-.86 .86)"><g class="bird" data-pigeon="0"><use href="#pigeon-body"/><g class="head"><use href="#pigeon-head"/><use href="#cap"/></g></g></g>
+  <g transform="translate(808 430) scale(-.86 .86)"><g class="bird" data-pigeon="1"><use href="#pigeon-body"/><g class="head"><use href="#pigeon-head"/><use href="#cap"/></g></g></g>
+
+  <use href="#pipe-w" class="pipe-cast" transform="translate(14 18)"/>
+  <use href="#pipe-w" class="pipe-glass"/>
+  <g data-layer="inside"></g>
+  <use href="#pipe-w" class="pipe-wall" mask="url(#hollow-w)"/>
+  <use href="#pipe-w" class="pipe-shine" transform="translate(-7-7)"/>
+  <use href="#flange" transform="translate(266 340)"/><use href="#flange" transform="translate(705 340)"/><use href="#flange" transform="translate(1035 340)"/><use href="#flange" transform="translate(236 392) rotate(90)"/><use href="#flange" transform="translate(1238 396) rotate(90)"/>
+  <g transform="translate(640 428)"><use href="#clock"/><use class="hand" data-hand="0" href="#clock-hand"/></g>
+  <g transform="translate(970 428)"><use href="#clock"/><use class="hand" data-hand="1" href="#clock-hand"/></g>
+  <g transform="translate(1338 428)"><use href="#clock"/><use class="hand" data-hand="2" href="#clock-hand"/></g>
+
+  <use href="#desk-good" transform="translate(470 622)"/><use href="#desk-jammed" transform="translate(800 622)"/>
+  <use href="#mouth" transform="translate(540 560)"/><g data-mouth="1"><use href="#mouth" transform="translate(870 556) rotate(5)"/></g><use href="#mouth" transform="translate(1238 512)"/>
+  <g transform="translate(768 548)"><use class="arm" data-arm href="#arm"/></g>
+  <use href="#inspector-desk" transform="translate(190 622)"/><use href="#mouth" transform="translate(236 584) scale(1-1)"/>
+  <g transform="translate(62 560)"><use class="glass" href="#magnifier"/></g>
+  <g transform="translate(1372 706)"><use href="#drawer-cabinet"/><use href="#drawer-load"/><g data-layer="drawer"></g><g class="drawer" data-drawer><use href="#drawer-front"/></g></g>
+  <g transform="translate(470 660)"><use href="#plate"/><text class="plate" y="8">warehouse</text></g>
+  <g transform="translate(800 702) rotate(-3)"><use href="#plate"/><text class="plate" y="8">crm-flaky</text></g>
+  <g transform="translate(1150 732)"><use href="#plate"/><text class="plate" y="8">erp-offline</text></g>
+  <use href="#parcels" class="front" transform="translate(-92 846)"/>
+  <g data-layer="front"></g>
+
+  <g class="routes">
+    <path data-route="0" d="M236 600V88Q236 40 188 40H112Q64 40 64 88V270Q64 340 134 340H494Q540 340 540 386V600"/><path data-back="0" d="M540 600V452Q540 428 564 428H590"/>
+    <path data-route="1" d="M236 600V88Q236 40 188 40H112Q64 40 64 88V270Q64 340 134 340H824Q870 340 870 386V596"/><path data-back="1" d="M870 596V452Q870 428 894 428H920"/>
+    <path data-route="2" d="M236 600V88Q236 40 188 40H112Q64 40 64 88V270Q64 340 134 340H1168Q1238 340 1238 410V540"/><path data-back="2" d="M1238 540V452Q1238 428 1262 428H1288"/>
+    <path data-grave="0" d="M590 428C760 40 1330 60 1372 690"/><path data-grave="1" d="M920 428C1060 80 1340 120 1372 690"/><path data-grave="2" d="M1288 428C1330 300 1392 330 1372 690"/>
+  </g>
+</svg>
+{{end}}
+
+{{define "room-tall"}}
+<svg class="room tall" viewBox="0 276 390 1224" aria-hidden="true">
+  <path class="c-dado" d="M-50 1330H440V1444H-50Z"/><path class="c-floor" d="M-50 1444H440V1520H-50Z"/><path class="c-wood-light" d="M-50 1322H440V1338H-50Z"/><path class="ink thin" d="M-50 1322H440M-50 1338H440"/><path class="ink" d="M-50 1444H440"/>
+
+  <use href="#desk-closed" transform="translate(142 1330) scale(.92)"/>
+  <g transform="translate(26 1166) rotate(-4) scale(.8)"><use href="#neon-board"/><g class="neon" transform="translate(0 2) scale(.64)"><use class="halo" href="#neon-closed"/><use class="tube-light" href="#neon-closed"/></g></g>
+  <g transform="translate(12 302) scale(.8)"><g class="bird"><use href="#pigeon-body"/><g class="head"><use href="#pigeon-head"/><use href="#cap"/></g></g></g>
+  <g transform="translate(176 552) scale(-.82 .82)"><g class="bird" data-pigeon="0"><use href="#pigeon-body"/><g class="head"><use href="#pigeon-head"/><use href="#cap"/></g></g></g>
+  <g transform="translate(176 828) scale(-.82 .82)"><g class="bird" data-pigeon="1"><use href="#pigeon-body"/><g class="head"><use href="#pigeon-head"/><use href="#cap"/></g></g></g>
+
+  <defs>
+    <path id="pipe-t" d="M210 440V346Q210 300 256 300H306Q352 300 352 346V1104Q352 1150 306 1150H262Q216 1150 216 1190V1210M352 596H262Q216 596 216 642V664M352 872H262Q216 872 216 918V940M216 648H290M216 924H290M216 1204H290"/>
+    <mask id="hollow-t" maskUnits="userSpaceOnUse" x="-20" y="-20" width="440" height="1540"><path class="mask-all" d="M-20-20H420V1520H-20Z"/><use href="#pipe-t" class="mask-bore"/></mask>
+    <clipPath id="shelf"><path d="M-160-60H180V72H-160Z"/></clipPath>
+  </defs>
+  <use href="#pipe-t" class="pipe-cast" transform="translate(12 16)"/><use href="#pipe-t" class="pipe-glass"/>
+  <g data-layer="inside"></g>
+  <use href="#pipe-t" class="pipe-wall" mask="url(#hollow-t)"/><use href="#pipe-t" class="pipe-shine" transform="translate(-7-7)"/>
+  <use href="#flange" transform="translate(352 440) rotate(90)"/><use href="#flange" transform="translate(352 740) rotate(90)"/><use href="#flange" transform="translate(352 1010) rotate(90)"/>
+  <g transform="translate(308 648) scale(.8)"><use href="#clock"/><use class="hand" data-hand="0" href="#clock-hand"/></g>
+  <g transform="translate(308 924) scale(.8)"><use href="#clock"/><use class="hand" data-hand="1" href="#clock-hand"/></g>
+  <g transform="translate(308 1204) scale(.8)"><use href="#clock"/><use class="hand" data-hand="2" href="#clock-hand"/></g>
+
+  <g clip-path="url(#shelf)" transform="translate(134 476) scale(.9)"><use href="#inspector-desk"/></g><use href="#mouth" transform="translate(210 446) scale(.9-.9)"/>
+  <g transform="translate(22 420) scale(.8)"><use class="glass" href="#magnifier"/></g>
+  <g clip-path="url(#shelf)" transform="translate(142 732) scale(.92)"><use href="#desk-good"/></g>
+  <g clip-path="url(#shelf)" transform="translate(142 1008) scale(.92)"><use href="#desk-jammed"/></g>
+  <g class="ledge"><path class="cast" d="M-10 552H400V562H-10ZM-10 810H400V820H-10ZM-10 1086H400V1096H-10Z"/><path class="c-wood-light" d="M-10 538H400V553H-10ZM-10 796H400V811H-10ZM-10 1072H400V1087H-10Z"/><path class="ink thin" d="M-10 538H400M-10 553H400M-10 796H400M-10 811H400M-10 1072H400M-10 1087H400"/></g>
+  <use href="#mouth" transform="translate(216 686) scale(.9)"/><g data-mouth="1"><use href="#mouth" transform="translate(216 962) rotate(5) scale(.9)"/></g><use href="#mouth" transform="translate(216 1234) scale(.9)"/>
+  <g transform="translate(134 940) scale(.84)"><use class="arm" data-arm href="#arm"/></g>
+  <g transform="translate(316 1378) scale(.85)"><use href="#drawer-cabinet"/><use href="#drawer-load"/><g data-layer="drawer"></g><g class="drawer" data-drawer><use href="#drawer-front"/></g></g>
+  <g transform="translate(124 778) scale(.94)"><use href="#plate"/><text class="plate" y="8">warehouse</text></g>
+  <g transform="translate(124 1054) scale(.94) rotate(-2)"><use href="#plate"/><text class="plate" y="8">crm-flaky</text></g>
+  <g transform="translate(126 1420) scale(.94)"><use href="#plate"/><text class="plate" y="8">erp-offline</text></g>
+  <g data-layer="front"></g>
+
+  <g class="routes">
+    <path data-route="0" d="M210 486V346Q210 300 256 300H306Q352 300 352 346V550Q352 596 306 596H262Q216 596 216 642V712"/><path data-back="0" d="M216 712V672Q216 648 240 648H254"/>
+    <path data-route="1" d="M210 486V346Q210 300 256 300H306Q352 300 352 346V826Q352 872 306 872H262Q216 872 216 918V988"/><path data-back="1" d="M216 988V948Q216 924 240 924H254"/>
+    <path data-route="2" d="M210 486V346Q210 300 256 300H306Q352 300 352 346V1104Q352 1150 306 1150H262Q216 1150 216 1190V1240"/><path data-back="2" d="M216 1240V1228Q216 1204 240 1204H254"/>
+    <path data-grave="0" d="M254 648C300 560 350 900 316 1362"/><path data-grave="1" d="M254 924C300 840 350 1100 316 1362"/><path data-grave="2" d="M254 1204C290 1130 340 1200 316 1362"/>
+  </g>
+</svg>
+{{end}}

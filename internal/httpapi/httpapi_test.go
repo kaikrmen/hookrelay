@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -51,7 +52,7 @@ func start(t *testing.T) relay {
 	t.Cleanup(server.Close)
 	d := demo.New(s, server.URL, 4)
 	api := httpapi.New(s, dispatcher, guard, log, httpapi.Options{
-		AdminAPIKey: adminKey, CronSecret: cronKey, MaxAttempts: 4, AttemptOnIngest: true, BeforeDispatch: d.Seed,
+		AdminAPIKey: adminKey, CronSecret: cronKey, MaxAttempts: 4, PublicURL: "https://relay.example.com", AttemptOnIngest: true, BeforeDispatch: d.Seed,
 	})
 	mux.Handle("/", api.Handler(map[string]http.Handler{demo.ReceiverPath: http.HandlerFunc(d.Receiver)}))
 	return relay{t, server.URL, s, logs}
@@ -64,6 +65,17 @@ func (r relay) call(method, path, token, body string) (int, map[string]any) {
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
 	return r.do(req)
+}
+
+func (r relay) get(path string) (*http.Response, string) {
+	r.Helper()
+	res, err := http.Get(r.url + path)
+	if err != nil {
+		r.Fatal(err)
+	}
+	defer res.Body.Close()
+	body, _ := io.ReadAll(res.Body)
+	return res, string(body)
 }
 
 func (r relay) do(req *http.Request) (int, map[string]any) {
@@ -226,25 +238,63 @@ func TestDemoShowsRetriesDeadLettersAndReplay(t *testing.T) {
 func TestStatusPageShowsOnlyTheDemo(t *testing.T) {
 	r := start(t)
 	r.source("private-customer")
-	_, _ = r.store.CreateDestination(context.Background(), store.Destination{Source: "private-customer", Name: "hidden", URL: "https://example.com"}, signature.NewSecret())
+	_, _ = r.store.CreateDestination(context.Background(), store.Destination{Source: "private-customer", Name: "undisclosed-desk", URL: "https://example.com"}, signature.NewSecret())
 	_, _ = r.store.AddEvent(context.Background(), "private-customer", "secret-event", []byte(`{}`), 1)
 	r.call("POST", "/v1/dispatch", cronKey, "")
 
-	res, err := http.Get(r.url + "/")
-	if err != nil {
-		t.Fatal(err)
+	res, page := r.get("/")
+	for _, part := range []string{
+		"delivered first time", "delivered on try 3", "gave up after 4",
+		"receiver answered 503", "&#34;number&#34;:3,&#34;accepted&#34;:true",
+		`<link rel="canonical" href="https://relay.example.com/">`,
+	} {
+		if !strings.Contains(page, part) {
+			t.Errorf("the page lacks %q", part)
+		}
 	}
-	defer res.Body.Close()
-	raw, _ := io.ReadAll(res.Body)
-	page := string(raw)
-	if !strings.Contains(page, "warehouse") || !strings.Contains(page, "Dead letter") {
-		t.Error("the demo deliveries are missing")
-	}
-	if strings.Contains(page, "secret-event") || strings.Contains(page, "hidden") {
+	if strings.Contains(page, "secret-event") || strings.Contains(page, "undisclosed-desk") {
 		t.Error("the page shows a private source")
 	}
-	if !strings.Contains(res.Header.Get("Content-Security-Policy"), "default-src 'none'") {
-		t.Error("the content security policy is missing")
+	policy := res.Header.Get("Content-Security-Policy")
+	if !strings.HasPrefix(policy, "default-src 'none'; script-src 'self'; ") || strings.Contains(policy, "unsafe") {
+		t.Errorf("content security policy = %q", policy)
+	}
+	if inline := regexp.MustCompile(`<script>|<style|\sstyle=|\son[a-z]+=`).FindString(page); inline != "" {
+		t.Errorf("the page has inline code that the policy blocks: %s", inline)
+	}
+}
+
+func TestAssetsOfThePage(t *testing.T) {
+	r := start(t)
+	_, page := r.get("/")
+	links := regexp.MustCompile(`(?:href|src)="(/assets/[^"]+)"`).FindAllStringSubmatch(page, -1)
+	if len(links) < 5 {
+		t.Fatalf("only %d assets in the page", len(links))
+	}
+	for _, link := range links {
+		res, _ := r.get(link[1])
+		if res.StatusCode != http.StatusOK || !strings.Contains(res.Header.Get("Cache-Control"), "immutable") {
+			t.Errorf("%s: %d, cache %q", link[1], res.StatusCode, res.Header.Get("Cache-Control"))
+		}
+	}
+	if res, _ := r.get("/assets/share.png"); res.Header.Get("Content-Type") != "image/png" {
+		t.Errorf("share image: %d %s", res.StatusCode, res.Header.Get("Content-Type"))
+	}
+	for _, path := range []string{"/assets/", "/assets/none.css", "/assets/..%2Fpage.html", "/assets/%2e%2e%2fpage.html"} {
+		if res, _ := r.get(path); res.StatusCode == http.StatusOK {
+			t.Errorf("%s was served", path)
+		}
+	}
+}
+
+func TestFilesForSearchEngines(t *testing.T) {
+	r := start(t)
+	if _, body := r.get("/robots.txt"); !strings.Contains(body, "Sitemap: https://relay.example.com/sitemap.xml") {
+		t.Errorf("robots.txt = %q", body)
+	}
+	if res, body := r.get("/sitemap.xml"); !strings.HasPrefix(res.Header.Get("Content-Type"), "application/xml") ||
+		!strings.Contains(body, "<loc>https://relay.example.com/</loc>") {
+		t.Errorf("sitemap.xml = %q", body)
 	}
 }
 

@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>hookrelay, a webhook relay in Go with retries and dead letters</title>
+  <meta name="description" content="Watch real webhooks travel through a pneumatic post office: signature check, delivery, retries with growing waits, and the dead letter drawer. Open source, in Go and PostgreSQL.">
+  <meta name="theme-color" content="#f0907a">
+  <link rel="icon" href="{{asset "icon.svg"}}" type="image/svg+xml">
+  <link rel="icon" href="{{asset "icon-32.png"}}" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="{{asset "icon-180.png"}}">
+  <link rel="preload" href="/assets/shrikhand.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{asset "page.css"}}">
+  <script src="{{asset "page.js"}}" defer></script>
+  {{- with .PublicURL}}
+  <link rel="canonical" href="{{.}}/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="hookrelay">
+  <meta property="og:url" content="{{.}}/">
+  <meta property="og:title" content="hookrelay: webhooks by pneumatic post">
+  <meta property="og:description" content="A webhook relay in Go. Watch its real deliveries travel, bounce, wait and arrive.">
+  <meta property="og:image" content="{{.}}{{asset "share.png"}}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A drawn pneumatic post office staffed by pigeons, with the word hookrelay painted on the wall">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareSourceCode",
+    "name": "hookrelay",
+    "description": "A webhook relay that verifies, stores and delivers events, with retries and dead letters.",
+    "url": {{.}},
+    "codeRepository": "https://github.com/kaikrmen/hookrelay",
+    "programmingLanguage": "Go",
+    "license": "https://opensource.org/license/mit",
+    "author": {
+      "@type": "Person",
+      "name": "Carmen Cecilia Le\u00f3n",
+      "url": "https://github.com/kaikrmen",
+      "sameAs": ["https://www.linkedin.com/in/krmenkashi"]
+    }
+  }
+  </script>
+  {{- end}}
+</head>
+<body>
+{{template "props"}}
+<main>
+  <section class="office" aria-labelledby="name">
+    <h1 id="name">hookrelay, webhooks by pneumatic post</h1>
+    {{template "sign-tall"}}
+    {{template "room-wide"}}
+    <p class="lead">A webhook relay in Go. It checks who sent an event, stores it once, and keeps sending it until the receiver accepts it or the tries run out.</p>
+    {{template "room-tall"}}
+    <p class="bulletin" id="bulletin" role="status">These are real deliveries from the demo. Open one below to see its story.</p>
+  </section>
+
+  <section class="rack" aria-labelledby="rack-title">
+    <h2 id="rack-title">Open a pigeonhole</h2>
+    {{if .Events}}
+    <table>
+      <thead><tr><th scope="col"><span class="quiet">Event</span></th>{{range .Desks}}<th scope="col"><span class="tag">{{.}}</span>{{if eq . "erp-offline"}}<svg class="perched" viewBox="0 0 250 214" aria-hidden="true"><use href="#pigeon-body"/><use href="#pigeon-head"/><use href="#cap"/></svg>{{end}}</th>{{end}}</tr></thead>
+      <tbody>
+        {{range .Events}}
+        <tr>
+          <th scope="row"><span class="event">{{.Name}}</span><time datetime="{{.ReceivedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{.ReceivedAt.Format "2 Jan, 15:04"}} UTC</time></th>
+          {{range .Journeys}}
+          <td class="desk-{{.Desk}}">
+            <button type="button" class="hole {{.Status}}" popovertarget="slip-{{.ID}}">
+              <svg viewBox="0 0 210 92" aria-hidden="true">
+                {{range $i, $try := .Tries}}<use href="#capsule" class="{{if $try.Accepted}}good{{else}}spent{{end}}" transform="{{pile $i}}"/>{{end}}
+              </svg>
+              <span>{{.Summary}}</span>
+            </button>
+          </td>
+          {{end}}
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+    {{else}}
+    <p class="empty">No events yet. The first ones arrive with the next dispatch.</p>
+    {{end}}
+  </section>
+
+  {{range .Events}}{{range .Journeys}}
+  <div class="slip {{.Status}}" id="slip-{{.ID}}" popover data-journey="{{.JSON}}">
+    <h3>{{.Event}} <span>to {{.Receiver}}</span></h3>
+    <p class="rubber">{{if eq .Status "delivered"}}delivered{{else if eq .Status "dead"}}dead letter{{else}}waiting{{end}}</p>
+    {{if .Tries}}
+    <table>
+      <thead><tr><th scope="col">Try</th><th scope="col">Result</th><th scope="col">Time</th><th scope="col">Then waited</th></tr></thead>
+      <tbody>{{range .Tries}}<tr><th scope="row">{{.Number}}</th><td>{{.Result}}{{with .Took}} <small>in {{.}}</small>{{end}}</td><td>{{or .At "unknown"}}</td><td>{{.Wait}}</td></tr>{{end}}</tbody>
+    </table>
+    {{else}}<p>It has not been sent yet.</p>{{end}}
+    <div class="slip-actions">
+      <button type="button" class="play" hidden>Watch this delivery</button>
+      <button type="button" class="close" popovertarget="slip-{{.ID}}" popovertargetaction="hide">Close</button>
+    </div>
+  </div>
+  {{end}}{{end}}
+
+  <section class="rules" aria-labelledby="rules-title">
+    <h2 id="rules-title">How this office works</h2>
+    <div class="downpipe" aria-hidden="true">
+      <div class="bore"><svg class="falling" viewBox="-30 -16 60 32"><g transform="rotate(90)"><use href="#capsule"/></g></svg></div>
+      <svg class="downmouth" viewBox="-44 -38 88 50"><use href="#mouth"/></svg>
+    </div>
+    <div class="rule">
+      <svg viewBox="0 0 250 230" aria-hidden="true"><use href="#pigeon-body" transform="translate(10 4)"/><use href="#pigeon-head" transform="translate(10 4)"/><use href="#cap" transform="translate(10 4)"/><use href="#magnifier" transform="translate(40 120) scale(1.3)"/></svg>
+      <div><h3>The inspector looks first</h3>
+      <p>Every sender signs its events. The signature, the time and the id are checked before anything is stored. A forged, old or repeated event never gets into a tube.</p></div>
+    </div>
+    <div class="rule">
+      <svg viewBox="0 0 250 230" aria-hidden="true"><path class="pipe-cast" transform="translate(12 16)" d="M-20 150H150"/><path class="pipe-solid" d="M-20 150H150"/><path class="pipe-glass strong" d="M-20 150H150"/><g transform="translate(60 150)"><use href="#capsule" class="spent"/></g><path class="pipe-shine" transform="translate(-7-7)" d="M-20 150H140"/><g transform="translate(172 150) scale(1.9)"><use href="#clock"/><use href="#clock-hand" transform="rotate(70)"/></g></svg>
+      <div><h3>Failure means waiting, not losing</h3>
+      <p>When a receiver does not answer, the capsule waits beside its desk. Each wait is about twice as long as the last, with some chance mixed in, so late capsules do not all return at once. <a href="https://github.com/kaikrmen/hookrelay/blob/main/docs/adr/0001-postgres-as-the-queue.md">Why the queue is PostgreSQL</a></p></div>
+    </div>
+    <div class="rule">
+      <svg viewBox="0 0 250 230" aria-hidden="true"><g transform="translate(122 132) scale(1.05)"><use href="#drawer-cabinet"/><use href="#drawer-load"/><use href="#drawer-front" transform="translate(0 6)"/></g></svg>
+      <div><h3>Nothing hopeless goes missing</h3>
+      <p>After the last try a delivery moves to the dead letter drawer with its full history. An operator can send it again once the receiver is repaired. <a href="https://github.com/kaikrmen/hookrelay/blob/main/docs/adr/0002-one-dispatcher-two-drivers.md">How retries run on a server and on Vercel</a></p></div>
+    </div>
+    <div class="rule">
+      <svg viewBox="0 0 250 230" aria-hidden="true"><path class="pipe-cast" transform="translate(12 16)" d="M125-20V130"/><path class="pipe-solid" d="M125-20V130"/><path class="pipe-glass strong" d="M125-20V130"/><path class="pipe-shine" transform="translate(-7-7)" d="M125-20V130"/><use href="#mouth" transform="translate(125 150) scale(1.2)"/><path class="cast" d="M78 160H188V214H78Z"/><path class="c-red" d="M66 152H184V206H66Z"/><path class="ink" d="M66 152H184V206H66Z"/><text class="plate" x="125" y="187">no entry</text></svg>
+      <div><h3>Some tubes are sealed on purpose</h3>
+      <p>Customers choose their own destination addresses, so someone could point one at a private network. The relay checks the real address at the moment it connects, and refuses. <a href="https://github.com/kaikrmen/hookrelay/blob/main/docs/adr/0003-ssrf-check-at-dial-time.md">Why the check runs that late</a></p></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <svg class="leaving" viewBox="0 0 250 222" aria-hidden="true"><g transform="translate(250 0) scale(-1 1)"><use href="#pigeon-body"/><use href="#pigeon-head"/></g></svg>
+  <p class="made">Made by Carmen Cecilia Le&oacute;n</p>
+  <ul><li><a href="https://github.com/kaikrmen/hookrelay">This project's code</a></li><li><a href="https://github.com/kaikrmen">GitHub</a></li><li><a href="https://www.linkedin.com/in/krmenkashi">LinkedIn</a></li></ul>
+  <p>A personal portfolio project. No pigeons lost their jobs.</p>
+</footer>
+</body>
+</html>

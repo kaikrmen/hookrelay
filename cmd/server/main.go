@@ -65,6 +65,7 @@ func run(log *slog.Logger) error {
 		AdminAPIKey:     cfg.AdminAPIKey,
 		CronSecret:      cfg.CronSecret,
 		MaxAttempts:     cfg.MaxAttempts,
+		PublicURL:       cfg.PublicURL,
 		AttemptOnIngest: cfg.Mode == config.ModeServerless,
 	}
 	extra := map[string]http.Handler{}

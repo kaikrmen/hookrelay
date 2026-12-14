@@ -9,8 +9,8 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/kaikrmen/hookrelay/internal/signature"
@@ -26,8 +26,11 @@ const (
 	maxReceivedBytes = 4 << 10
 )
 
-// Receiver names appear on the status page in alphabetical order.
-var receivers = []string{"crm-flaky", "erp-offline", "warehouse"}
+// Receivers are in the order of their desks on the status page.
+var Receivers = []string{"warehouse", "crm-flaky", "erp-offline"}
+
+// Desk returns the position of a receiver on the status page.
+func Desk(receiver string) int { return slices.Index(Receivers, receiver) }
 
 var samples = []struct{ kind, body string }{
 	{"order-paid", `{"type":"order.paid","order":"A-1041","total":129.5,"currency":"EUR"}`},
@@ -42,7 +45,7 @@ type Demo struct {
 }
 
 func New(s *store.Store, publicURL string, maxAttempts int) *Demo {
-	return &Demo{store: s, publicURL: strings.TrimSuffix(publicURL, "/"), maxAttempts: maxAttempts}
+	return &Demo{store: s, publicURL: publicURL, maxAttempts: maxAttempts}
 }
 
 // Seed registers the demo routes and adds events if there were none in the last
@@ -51,7 +54,7 @@ func (d *Demo) Seed(ctx context.Context) error {
 	if err := d.store.CreateSource(ctx, Source, signature.NewSecret()); err != nil && !errors.Is(err, store.ErrExists) {
 		return fmt.Errorf("demo source: %w", err)
 	}
-	for _, name := range receivers {
+	for _, name := range Receivers {
 		target := store.Destination{Source: Source, Name: name, URL: d.publicURL + "/demo/receivers/" + name}
 		_, err := d.store.CreateDestination(ctx, target, signature.NewSecret())
 		if errors.Is(err, store.ErrExists) {

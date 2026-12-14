@@ -24,6 +24,9 @@ type Options struct {
 	AdminAPIKey string
 	CronSecret  string
 	MaxAttempts int
+	// PublicURL is the address for links that have to be absolute, such as the
+	// canonical one. The page leaves them out when it is empty.
+	PublicURL string
 	// AttemptOnIngest makes the first delivery attempt part of the ingest
 	// request, for platforms without background work.
 	AttemptOnIngest bool
@@ -49,7 +52,9 @@ func New(s *store.Store, d *dispatch.Dispatcher, guard netguard.Guard, log *slog
 func (s *Server) Handler(extra map[string]http.Handler) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", s.statusPage)
-	mux.HandleFunc("GET /status.css", stylesheet)
+	mux.HandleFunc("GET /assets/{name}", s.asset)
+	mux.HandleFunc("GET /robots.txt", s.robots)
+	mux.HandleFunc("GET /sitemap.xml", s.sitemap)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
@@ -99,7 +104,7 @@ func (s *Server) observe(next http.Handler) http.Handler {
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("X-Frame-Options", "DENY")
 		h.Set("Referrer-Policy", "no-referrer")
-		h.Set("Content-Security-Policy", "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+		h.Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 
 		rec := &recorder{ResponseWriter: w, status: http.StatusOK}
 		started := time.Now()

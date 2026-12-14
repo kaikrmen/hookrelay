@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/url"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -163,5 +164,5 @@ func (r *reader) publicURL(development bool, port string) string {
 	if err != nil || u.Host == "" || (u.Scheme != "https" && !development) {
 		r.fail("PUBLIC_URL must be an https URL when DEMO_ENABLED is true")
 	}
-	return raw
+	return strings.TrimSuffix(raw, "/")
 }

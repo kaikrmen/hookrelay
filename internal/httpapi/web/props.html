@@ -1,0 +1,183 @@
+{{define "props"}}
+<svg class="props" aria-hidden="true">
+  <defs>
+    <g id="pigeon-body">
+      <path class="cast" d="M66 104C48 128 40 160 52 188C62 214 100 226 142 220C166 216 178 208 188 198L230 208L220 184L240 176L204 162C194 130 164 104 136 88Z"/>
+      <path class="c-slate" d="M56 78C38 102 28 136 41 168C52 198 90 216 131 210C152 207 167 198 177 186L216 197L208 173L227 166L191 151C181 120 151 92 123 72Z"/>
+      <path class="c-slate-dark" d="M60 186C90 200 140 196 170 170L177 186C167 198 152 207 131 210C104 212 76 205 60 186Z"/>
+      <path class="c-moss" d="M56 78C70 94 108 96 126 76C136 88 146 96 152 106C126 124 72 122 42 106C45 96 50 86 56 78Z"/>
+      <path class="c-plum" d="M44 108C72 124 126 126 154 108L162 118C130 140 70 138 37 124Z"/>
+      <path class="c-slate-light" d="M106 124C140 112 182 136 203 160C180 178 130 186 103 166C92 154 94 134 106 124Z"/>
+      <path class="c-ink" d="M140 129L154 134L146 174L131 176ZM166 141L178 148L171 170L157 173Z"/>
+      <path class="ink" d="M56 78C38 102 28 136 41 168C52 198 90 216 131 210C152 207 167 198 177 186L216 197L208 173L227 166L191 151C181 120 151 92 123 72"/>
+      <path class="ink thin" d="M106 124C140 112 182 136 203 160C180 178 130 186 103 166C92 154 94 134 106 124ZM55 136q6 6 12 1M50 156q7 6 14 1M70 152q6 6 12 1"/>
+    </g>
+    <g id="pigeon-head">
+      <path class="c-slate" d="M50 56C46 30 64 10 90 11C116 12 130 34 125 62C123 76 124 84 130 92C108 108 72 106 54 92C58 78 53 68 50 56Z"/>
+      <path class="c-brass" d="M52 50L18 62C28 70 42 70 54 62Z"/>
+      <path class="c-white" d="M50 50C42 42 46 36 57 42C60 46 58 52 50 50Z"/>
+      <path class="ink" d="M54 92C58 78 53 68 50 56C46 30 64 10 90 11C116 12 130 34 125 62C123 76 124 84 130 92M52 50L18 62C28 70 42 70 54 62M50 50C42 42 46 36 57 42"/>
+      <circle class="c-orange" cx="80" cy="46" r="11"/>
+      <circle class="ink thin" cx="80" cy="46" r="11"/>
+      <circle class="c-ink" cx="78" cy="46" r="5"/>
+      <circle class="c-white" cx="76" cy="43" r="2"/>
+    </g>
+    <g id="cap">
+      <path class="c-blue" d="M54 28C56 2 112-6 126 22L128 34C104 20 76 22 56 36Z"/>
+      <path class="c-blue-dark" d="M56 36C76 22 104 20 128 34L128 42C104 30 78 32 58 46Z"/>
+      <path class="c-ink" d="M58 45C46 42 34 46 28 54C42 58 60 54 74 44C68 42 62 43 58 45Z"/>
+      <circle class="c-brass" cx="86" cy="17" r="7"/>
+      <path class="ink" d="M54 28C56 2 112-6 126 22L128 42C104 30 78 32 58 46ZM56 36C76 22 104 20 128 34"/>
+    </g>
+
+    <g id="capsule">
+      <rect class="c-capsule" x="-27" y="-11" width="54" height="22" rx="4"/>
+      <rect class="c-white" x="-13" y="-11" width="26" height="22"/>
+      <path class="c-capsule-dark" d="M-27 3H27V7Q27 11 23 11H-23Q-27 11-27 7Z"/>
+      <path class="ink thin" d="M-23-11H23Q27-11 27-7V7Q27 11 23 11H-23Q-27 11-27 7V-7Q-27-11-23-11ZM-13-11V11M13-11V11M-7-3H6M-7 3H2"/>
+    </g>
+
+    <g id="mouth">
+      <path class="c-brass" d="M-21-34H21L23-18L38 8H-38L-23-18Z"/>
+      <path class="c-brass-dark" d="M4-34H21L23-18L38 8H12Z"/>
+      <path class="ink" d="M-21-34H21L23-18L38 8H-38L-23-18ZM-23-18H23"/>
+    </g>
+    <g id="flange">
+      <rect class="c-brass" x="-8" y="-25" width="16" height="50" rx="3"/>
+      <rect class="c-brass-dark" x="-8" y="6" width="16" height="19" rx="3"/>
+      <rect class="ink thin" x="-8" y="-25" width="16" height="50" rx="3"/>
+    </g>
+    <g id="clock">
+      <circle class="cast" cx="6" cy="8" r="34"/>
+      <circle class="c-brass" r="33"/>
+      <circle class="c-white" r="25"/>
+      <path class="ink thin" d="M0-21V-16M21 0H16M0 21V16M-21 0H-16"/>
+      <circle class="ink" r="33"/>
+      <circle class="ink thin" r="25"/>
+    </g>
+    <path id="clock-hand" class="ink" d="M0 4V-16"/>
+
+    <g id="plate">
+      <rect class="cast" x="-91" y="-13" width="194" height="42" rx="6"/>
+      <rect class="c-blue" x="-97" y="-21" width="194" height="42" rx="6"/>
+      <rect class="plate-line" x="-91" y="-15" width="182" height="30" rx="3"/>
+      <path class="c-brass" d="M-88-4h6v6h-6zM82-4h6v6h-6z"/>
+    </g>
+
+    <g id="desk-good">
+      <path class="cast" d="M-124 14H150V184H-110Z"/>
+      <path class="c-wood" d="M-124 14H124V176H-124Z"/>
+      <path class="c-wood-dark" d="M60 14H124V176H60Z"/>
+      <path class="c-wood-light" d="M-140-8H140V16H-140Z"/>
+      <path class="c-wood-dark" d="M-104 74H40V156H-104ZM74 74H108V156H74Z"/>
+      <path class="ink" d="M-124 16V176H124V16M-140-8H140V16H-140ZM60 16V176M-104 74H40V156H-104ZM74 74H108V156H74Z"/>
+      <path class="ink thin" d="M-96 90q40-8 70 2M-60 140q40-8 80 0M84 96v34"/>
+      <path class="c-moss" d="M20-26H112L104-8H28Z"/>
+      <path class="ink" d="M20-26H112L104-8H28Z"/>
+    </g>
+    <g id="desk-jammed">
+      <path class="cast" d="M-118 20H146V190H-100Z"/>
+      <path class="c-steel" d="M-126 12H124L118 168H-116Z"/>
+      <path class="c-steel-dark" d="M66 12H124L118 168H70Z"/>
+      <path class="c-steel-light" d="M-141-2L139-14L141 8L-139 20Z"/>
+      <path class="ink" d="M-125 20L-116 168H118L124 9M-141-2L139-14L141 8L-139 20ZM66 12L70 168"/>
+      <path class="ink thin" d="M-98 50H44V94H-98ZM-96 110H46V154H-96ZM-38 72H-16M-36 132H-14M84 46h24M84 60h24M84 74h24"/>
+      <path class="c-red" d="M-128 168H-92V178H-128Z"/><path class="c-blue" d="M-124 178H-96V186H-124Z"/>
+      <path class="ink thin" d="M-128 168H-92V178H-128ZM-124 178H-96V186H-124Z"/>
+      <path class="c-white" d="M84 96L116 120L108 131L76 107Z"/>
+      <path class="ink thin" d="M84 96L116 120L108 131L76 107ZM96 108l3 3M92 113l3 3M101 112l3 3"/>
+      <path class="c-brass" d="M16-28H106L100-10L22-7Z"/>
+      <path class="ink" d="M16-28H106L100-10L22-7Z"/>
+    </g>
+    <g id="wrench">
+      <path class="c-steel-light" d="M-6 0L-5-52C-18-58-20-74-10-84L-8-68H6L8-84C18-74 16-58 5-52L6 0C4 7-4 7-6 0Z"/>
+      <path class="ink" d="M-6 0L-5-52C-18-58-20-74-10-84L-8-68H6L8-84C18-74 16-58 5-52L6 0C4 7-4 7-6 0Z"/>
+    </g>
+    <g id="desk-closed">
+      <path class="cast" d="M-118-206H150V188H-112Z"/>
+      <path class="c-plum-dark" d="M-134-214H134V176H-134Z"/>
+      <path class="c-steel" d="M-112-120H112V2H-112Z"/>
+      <path class="c-steel-dark" d="M-112-100H112V-92H-112ZM-112-76H112V-68H-112ZM-112-52H112V-44H-112ZM-112-28H112V-20H-112Z"/>
+      <path class="ink" d="M-134-214H134V176H-134ZM-112-120H112V2H-112Z"/>
+      <path class="c-brass" d="M-18-14H18V2H-18Z"/><path class="ink thin" d="M-18-14H18V2H-18ZM-112-100H112M-112-76H112M-112-52H112M-112-28H112"/>
+      <path class="c-wood-light" d="M-148 4H148V26H-148Z"/><path class="ink" d="M-148 4H148V26H-148Z"/>
+      <path class="ink thin light" d="M-112 58H112V160H-112Z"/>
+      <path class="web" d="M-134-214L-92-172M-134-190Q-116-192-110-214M-134-168Q-104-170-88-214M-134-150Q-96-152-74-190"/>
+      <g transform="translate(-92 4)">
+        <path class="c-red" d="M-18-30H18L13 0H-13Z"/><path class="ink" d="M-18-30H18L13 0H-13Z"/>
+        <path class="ink" d="M0-30C2-60-10-72-34-60M0-40C8-66 26-70 34-46M-2-34C-6-84 4-92 16-92"/>
+        <path class="c-wood" d="M-34-60q-12 6-8 20q12-4 8-20ZM34-46q8 8 2 20q-10-8-2-20ZM16-92q14 0 14 14q-14-2-14-14Z"/>
+        <path class="ink thin" d="M-34-60q-12 6-8 20q12-4 8-20ZM34-46q8 8 2 20q-10-8-2-20ZM16-92q14 0 14 14q-14-2-14-14Z"/>
+      </g>
+      <g transform="translate(52-62) rotate(4)">
+        <path class="c-paper" d="M-48-26H48V28H-48Z"/><path class="ink thin" d="M-48-26H48V28H-48Z"/>
+        <text class="note" text-anchor="middle" y="-3">back in</text><text class="note" text-anchor="middle" y="18">5 minutes</text>
+      </g>
+    </g>
+    <path id="neon-closed" d="M44 14C34 2 8 4 8 30C8 54 36 56 46 42M66-16V50M108 12C90 10 84 22 84 32C84 44 92 52 106 51C120 50 126 42 126 31C126 20 120 13 108 12ZM178 18C168 8 148 10 148 21C148 34 178 28 178 41C178 54 152 54 144 43M198 32H234C236 16 226 11 216 12C202 12 197 22 197 32C197 46 208 53 220 51C227 50 232 46 235 42M288 22C282 13 274 11 266 13C254 16 251 24 252 33C253 45 262 52 272 51C280 50 286 45 288 38M288-16V50"/>
+
+    <g id="drawer-cabinet">
+      <path class="cast" d="M-60-112H84V106H-60Z"/>
+      <path class="c-moss-dark" d="M-72-120H72V92H-72Z"/>
+      <path class="c-moss" d="M-72-120H46V92H-72Z"/>
+      <path class="ink" d="M-72-120H72V92H-72Z"/>
+      <path class="ink thin" d="M-58-106H58V-62H-58ZM-58 44H58V80H-58ZM-10-84H10M-10 62H10"/>
+      <path class="c-ink" d="M-58-52H58V34H-58Z"/>
+    </g>
+    <g id="drawer-load">
+      <g transform="translate(-26-38) rotate(-62)"><use href="#capsule" class="spent"/></g>
+      <g transform="translate(4-42) rotate(78)"><use href="#capsule" class="spent"/></g>
+      <g transform="translate(32-36) rotate(-100)"><use href="#capsule" class="spent"/></g>
+    </g>
+    <g id="drawer-front">
+      <path class="cast" d="M-58-16H84V54H-58Z"/>
+      <path class="c-moss" d="M-70-24H70V42H-70Z"/>
+      <path class="c-paper" d="M-52-14H52V18H-52Z"/>
+      <path class="ink" d="M-70-24H70V42H-70Z"/>
+      <path class="ink thin" d="M-52-14H52V18H-52Z"/>
+      <path class="c-brass" d="M-18 25H18V33H-18Z"/><path class="ink thin" d="M-18 25H18V33H-18Z"/>
+      <text class="label" text-anchor="middle" y="9">dead letters</text>
+    </g>
+
+    <g id="inspector-desk">
+      <path class="cast" d="M-96 8H134V188H-86Z"/>
+      <path class="c-red" d="M-106 8H106V176H-106Z"/>
+      <path class="c-red-dark" d="M50 8H106V176H50Z"/>
+      <path class="c-brass" d="M-120-10H120V12H-120Z"/>
+      <path class="ink" d="M-106 12V176H106V12M-120-10H120V12H-120ZM50 12V176"/>
+      <path class="c-ink" d="M-74 44H26V58H-74Z"/><path class="ink thin light" d="M-84 34H36V68H-84Z"/>
+      <path class="ink thin light" d="M-70 102Q-24 138 22 102L22 146H-70ZM-70 102L-24 128L22 102"/>
+    </g>
+    <g id="arm">
+      <path class="c-slate-light" d="M-14 18C-20-8 4-34 34-44C46-48 54-38 46-28L52-24L42-14L46-8C28 2 10 22 4 34Z"/>
+      <path class="ink" d="M4 34C10 22 28 2 46-8L42-14L52-24L46-28C54-38 46-48 34-44C4-34-20-8-14 18"/>
+      <g transform="translate(40-18) rotate(24)"><use href="#wrench"/></g>
+      <path class="c-slate-light" d="M22-34C34-40 48-34 46-26C42-18 28-20 22-24Z"/><path class="ink thin" d="M22-34C34-40 48-34 46-26C42-18 28-20 22-24"/>
+    </g>
+    <g id="neon-board">
+      <path class="cast" d="M-6-18H214V74H-6Z"/><path class="c-ink" d="M-18-30H202V62H-18Z"/><path class="ink" d="M-18-30H202V62H-18Z"/>
+      <path class="c-brass" d="M-10-22h7v7h-7zM187-22h7v7h-7zM-10 47h7v7h-7zM187 47h7v7h-7z"/>
+    </g>
+    <g id="magnifier">
+      <path class="ink fat" d="M16 18L38 46"/>
+      <circle class="lens" r="24"/><circle class="ink" r="24"/><path class="shine" d="M-12-8Q-6-16 4-16"/>
+    </g>
+
+    <g id="portrait">
+      <path class="cast" d="M-44-50H62V76H-44Z"/>
+      <path class="c-brass" d="M-56-62H56V64H-56Z"/><path class="c-sky" d="M-42-48H42V28H-42Z"/>
+      <g transform="translate(0-8) rotate(-90) scale(1.1)"><use href="#capsule"/></g>
+      <path class="c-paper" d="M-46 34H46V58H-46Z"/>
+      <path class="ink" d="M-56-62H56V64H-56ZM-42-48H42V28H-42Z"/><path class="ink thin" d="M-46 34H46V58H-46Z"/>
+      <text class="tiny" text-anchor="middle" y="50">best employee</text>
+    </g>
+    <g id="parcels">
+      <path class="c-wood-dark" d="M-20 0H190V-104H-20Z"/><path class="c-wood" d="M-20 0H120V-104H-20Z"/>
+      <path class="c-wood-light" d="M0-104H150V-176H0Z"/><path class="c-wood" d="M100-104H150V-176H100Z"/>
+      <path class="c-paper" d="M22-84H92V-40H22Z"/>
+      <path class="ink" d="M-20 0V-104H190V0M120-104V0M0-104V-176H150V-104M100-176V-104M50-176V-104M0-142H100"/>
+      <path class="ink thin" d="M32-70H82M32-58H70"/>
+    </g>
+  </defs>
+</svg>
+{{end}}
