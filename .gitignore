@@ -1,0 +1,5 @@
+.env
+.vercel/
+/bin/
+*.exe
+*.out
