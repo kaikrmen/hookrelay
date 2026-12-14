@@ -111,10 +111,13 @@
       </g>
       <g transform="translate(52-62) rotate(4)">
         <path class="c-paper" d="M-48-26H48V28H-48Z"/><path class="ink thin" d="M-48-26H48V28H-48Z"/>
-        <text class="note" text-anchor="middle" y="-3">back in</text><text class="note" text-anchor="middle" y="18">5 minutes</text>
+        <text class="note" text-anchor="middle" y="-3">{{.note_top}}</text><text class="note" text-anchor="middle" y="18">{{.note_bottom}}</text>
       </g>
     </g>
-    <path id="neon-closed" d="M44 14C34 2 8 4 8 30C8 54 36 56 46 42M66-16V50M108 12C90 10 84 22 84 32C84 44 92 52 106 51C120 50 126 42 126 31C126 20 120 13 108 12ZM178 18C168 8 148 10 148 21C148 34 178 28 178 41C178 54 152 54 144 43M198 32H234C236 16 226 11 216 12C202 12 197 22 197 32C197 46 208 53 220 51C227 50 232 46 235 42M288 22C282 13 274 11 266 13C254 16 251 24 252 33C253 45 262 52 272 51C280 50 286 45 288 38M288-16V50"/>
+    <g id="neon-word">
+      <path class="word-en" d="M44 14C34 2 8 4 8 30C8 54 36 56 46 42M66-16V50M108 12C90 10 84 22 84 32C84 44 92 52 106 51C120 50 126 42 126 31C126 20 120 13 108 12ZM178 18C168 8 148 10 148 21C148 34 178 28 178 41C178 54 152 54 144 43M198 32H234C236 16 226 11 216 12C202 12 197 22 197 32C197 46 208 53 220 51C227 50 232 46 235 42M288 22C282 13 274 11 266 13C254 16 251 24 252 33C253 45 262 52 272 51C280 50 286 45 288 38M288-16V50"/>
+      <g class="word-es"><path d="M44 14C34 2 8 4 8 30C8 54 36 56 46 42"/><path transform="translate(-143)" d="M198 32H234C236 16 226 11 216 12C202 12 197 22 197 32C197 46 208 53 220 51C227 50 232 46 235 42"/><path d="M103 14V50M103 28C108 14 118 9 128 14M138 14V50M138 28C143 14 153 9 163 14M208 22C202 13 194 11 186 13C174 16 171 24 172 33C173 45 182 52 192 51C200 50 206 45 208 38M208 12V50"/><path transform="translate(-33)" d="M288 22C282 13 274 11 266 13C254 16 251 24 252 33C253 45 262 52 272 51C280 50 286 45 288 38M288-16V50"/><path transform="translate(182)" d="M108 12C90 10 84 22 84 32C84 44 92 52 106 51C120 50 126 42 126 31C126 20 120 13 108 12Z"/></g>
+    </g>
 
     <g id="drawer-cabinet">
       <path class="cast" d="M-60-112H84V106H-60Z"/>
@@ -136,7 +139,7 @@
       <path class="ink" d="M-70-24H70V42H-70Z"/>
       <path class="ink thin" d="M-52-14H52V18H-52Z"/>
       <path class="c-brass" d="M-18 25H18V33H-18Z"/><path class="ink thin" d="M-18 25H18V33H-18Z"/>
-      <text class="label" text-anchor="middle" y="9">dead letters</text>
+      <text class="label" text-anchor="middle" y="9">{{.drawer}}</text>
     </g>
 
     <g id="inspector-desk">
@@ -169,7 +172,7 @@
       <g transform="translate(0-8) rotate(-90) scale(1.1)"><use href="#capsule"/></g>
       <path class="c-paper" d="M-46 34H46V58H-46Z"/>
       <path class="ink" d="M-56-62H56V64H-56ZM-42-48H42V28H-42Z"/><path class="ink thin" d="M-46 34H46V58H-46Z"/>
-      <text class="tiny" text-anchor="middle" y="50">best employee</text>
+      <text class="tiny" text-anchor="middle" y="50">{{.portrait}}</text>
     </g>
     <g id="parcels">
       <path class="c-wood-dark" d="M-20 0H190V-104H-20Z"/><path class="c-wood" d="M-20 0H120V-104H-20Z"/>

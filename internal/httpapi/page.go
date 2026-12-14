@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"html"
 	"html/template"
 	"io/fs"
 	"net/http"
@@ -26,7 +27,7 @@ var web embed.FS
 var pageTemplate = template.Must(template.New("").Funcs(template.FuncMap{
 	"asset": func(name string) string { return "/assets/" + name + "?v=" + assetVersion },
 	"pile":  pile,
-}).ParseFS(web, "web/*.html"))
+}).Option("missingkey=error").ParseFS(web, "web/*.html"))
 
 // assetVersion changes with the content of any asset, so browsers can keep them
 // for good and still get new ones after a deployment.
@@ -67,12 +68,20 @@ func (s *Server) sitemap(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	var location bytes.Buffer
-	template.HTMLEscape(&location, []byte(s.opts.PublicURL+"/"))
 	w.Header().Set("Content-Type", "application/xml; charset=utf-8")
-	fmt.Fprintf(w, `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>%s</loc></url></urlset>
-`, location.String())
+	fmt.Fprint(w, `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+`)
+	var alternates strings.Builder
+	for _, language := range languages {
+		fmt.Fprintf(&alternates, `<xhtml:link rel="alternate" hreflang="%s" href="%s"/>`,
+			language, html.EscapeString(pageAddress(s.opts.PublicURL, language)))
+	}
+	for _, language := range languages {
+		fmt.Fprintf(w, "<url><loc>%s</loc>%s</url>\n",
+			html.EscapeString(pageAddress(s.opts.PublicURL, language)), alternates.String())
+	}
+	fmt.Fprintln(w, "</urlset>")
 }
 
 // statusPage is public, so it only ever reads the demo source.
@@ -91,9 +100,15 @@ func (s *Server) statusPage(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
+	language, asked := chooseLanguage(r)
+	t := pageTexts[language]
 	var page bytes.Buffer
 	err = pageTemplate.ExecuteTemplate(&page, "page.html", map[string]any{
-		"Events":    groupByEvent(list, history),
+		"Language":  language,
+		"T":         t.T,
+		"Messages":  t.Messages,
+		"Address":   pageAddress(s.opts.PublicURL, language),
+		"Events":    groupByEvent(list, history, t),
 		"Desks":     demo.Receivers,
 		"PublicURL": s.opts.PublicURL,
 	})
@@ -103,12 +118,18 @@ func (s *Server) statusPage(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Content-Language", language)
+	w.Header().Set("Vary", "Cookie")
+	if asked {
+		s.rememberLanguage(w, language)
+	}
 	_, _ = page.WriteTo(w)
 }
 
 type eventView struct {
 	Name       string
 	ReceivedAt time.Time
+	Received   string
 	Journeys   []journey
 }
 
@@ -121,7 +142,8 @@ type journey struct {
 	Desk     int    `json:"desk"`
 	Status   string `json:"status"`
 	Tries    []try  `json:"tries"`
-	Left     int    `json:"-"`
+	Stamp    string `json:"-"`
+	Summary  string `json:"-"`
 }
 
 type try struct {
@@ -139,31 +161,21 @@ func (j journey) JSON() (string, error) {
 	return string(raw), err
 }
 
-func (j journey) Summary() string {
-	switch {
-	case j.Status == store.StatusDelivered && len(j.Tries) == 1:
-		return "delivered first time"
-	case j.Status == store.StatusDelivered:
-		return fmt.Sprintf("delivered on try %d", len(j.Tries))
-	case j.Status == store.StatusDead:
-		return fmt.Sprintf("gave up after %d", len(j.Tries))
-	case len(j.Tries) == 0:
-		return "just arrived"
-	}
-	return fmt.Sprintf("waiting, %d tries left", j.Left)
-}
-
-func groupByEvent(list []store.Delivery, history map[string][]store.Attempt) []eventView {
+func groupByEvent(list []store.Delivery, history map[string][]store.Attempt, t texts) []eventView {
 	var events []eventView
 	for i, d := range list {
-		name := eventName(d.ExternalID)
+		name := eventName(d.ExternalID, t)
 		if i == 0 || d.EventID != list[i-1].EventID {
-			events = append(events, eventView{Name: name, ReceivedAt: d.ReceivedAt.UTC()})
+			at := d.ReceivedAt.UTC()
+			month := strings.Fields(t.say("months"))[at.Month()-1]
+			events = append(events, eventView{
+				Name: name, ReceivedAt: at, Received: fmt.Sprintf("%d %s, %s UTC", at.Day(), month, at.Format("15:04")),
+			})
 		}
 		last := &events[len(events)-1]
 		last.Journeys = append(last.Journeys, journey{
 			ID: d.ID, Event: name, Receiver: d.Destination, Desk: demo.Desk(d.Destination),
-			Status: d.Status, Tries: tries(d, history[d.ID]), Left: d.MaxAttempts - d.Attempts,
+			Status: d.Status, Tries: tries(d, history[d.ID], t), Stamp: t.say("stamp_" + d.Status), Summary: summary(d, t),
 		})
 	}
 	for _, e := range events {
@@ -172,15 +184,34 @@ func groupByEvent(list []store.Delivery, history map[string][]store.Attempt) []e
 	return events
 }
 
-// eventName drops the date that the demo adds to make its event ids unique.
-func eventName(externalID string) string {
+// eventName translates the kind of a demo event. The demo adds the date to its
+// event ids to make them unique, so only the first two words matter.
+func eventName(externalID string, t texts) string {
 	words := strings.Split(externalID, "-")
-	return strings.Join(words[:min(2, len(words))], " ")
+	kind := words[:min(2, len(words))]
+	if name := t.say("event_" + strings.Join(kind, "_")); name != "" {
+		return name
+	}
+	return strings.Join(kind, " ")
+}
+
+func summary(d store.Delivery, t texts) string {
+	switch {
+	case d.Status == store.StatusDelivered && d.Attempts == 1:
+		return t.say("summary_first")
+	case d.Status == store.StatusDelivered:
+		return t.say("summary_later", d.Attempts)
+	case d.Status == store.StatusDead:
+		return t.say("summary_dead", d.Attempts)
+	case d.Attempts == 0:
+		return t.say("summary_new")
+	}
+	return t.say("summary_waiting", d.MaxAttempts-d.Attempts)
 }
 
 // tries merges the attempt counter with the history. An attempt can lack a record
 // when its process was stopped, or when it is older than the history table.
-func tries(d store.Delivery, recorded []store.Attempt) []try {
+func tries(d store.Delivery, recorded []store.Attempt, t texts) []try {
 	byNumber := make(map[int]store.Attempt, len(recorded))
 	for _, a := range recorded {
 		byNumber[a.Number] = a
@@ -189,25 +220,30 @@ func tries(d store.Delivery, recorded []store.Attempt) []try {
 	for i := range out {
 		number := i + 1
 		accepted := number == d.Attempts && d.Status == store.StatusDelivered
-		out[i] = try{Number: number, Accepted: accepted, Result: "failed, no details recorded"}
+		out[i] = try{Number: number, Accepted: accepted, Result: t.say("result_unknown")}
 		if accepted {
-			out[i].Result = fmt.Sprintf("accepted with %d", d.LastStatus)
+			out[i].Result = t.say("result_accepted", d.LastStatus)
 		}
 		a, ok := byNumber[number]
 		if !ok {
 			continue
 		}
-		if !accepted {
-			out[i].Result = a.Error
+		switch {
+		case accepted:
+		case a.HTTPStatus > 0:
+			out[i].Result = t.say("result_refused", a.HTTPStatus)
+		default:
+			out[i].Result = t.say("result_unreachable")
 		}
 		out[i].At = a.FinishedAt.UTC().Format("15:04:05")
-		out[i].Took = fmt.Sprintf("%d ms", a.DurationMS)
-		if a.DurationMS == 0 {
-			out[i].Took = "under 1 ms"
+		out[i].Took = t.say("took_instant")
+		if a.DurationMS > 0 {
+			out[i].Took = t.say("took", a.DurationMS)
 		}
 		if next, ok := byNumber[number+1]; ok {
 			started := next.FinishedAt.Add(-time.Duration(next.DurationMS) * time.Millisecond)
-			out[i].Wait = fmt.Sprintf("%.1f s", started.Sub(a.FinishedAt).Seconds())
+			// The space does not break, so the number keeps its unit.
+			out[i].Wait = fmt.Sprintf("%.1f\u00a0s", started.Sub(a.FinishedAt).Seconds())
 		}
 	}
 	return out

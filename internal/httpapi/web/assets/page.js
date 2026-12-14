@@ -3,6 +3,7 @@
 
 const office = document.querySelector(".office");
 const bulletin = document.getElementById("bulletin");
+const messages = JSON.parse(document.getElementById("messages").textContent);
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -158,7 +159,7 @@ async function perform(show, journey, say) {
   const capsule = makeCapsule(set);
   show.signal.addEventListener("abort", () => capsule.group.remove());
 
-  say(`${sentence(event)} arrives. The inspector checks its seal.`);
+  say("arrives", { event });
   const route = set.path("route", desk);
   const start = route.getPointAtLength(0);
   capsule.put("inside", start.x, start.y, -90);
@@ -173,13 +174,12 @@ async function perform(show, journey, say) {
     await fail(show, set, capsule, desk);
     const final = status === "dead" && attempt.number === tries.length;
     if (final) {
-      say(`Try ${attempt.number} fails too: ${attempt.result}. No tries left.`);
+      say("last", attempt);
       await bury(show, set, capsule, desk);
-      say(`${sentence(event)} for ${receiver} rests in the dead letter drawer, ready to be sent again by hand.`);
+      say("buried", { event, receiver });
       return;
     }
-    const wait = attempt.wait ? ` It waited ${attempt.wait.replace(" ", "\u00a0")}.` : " It waits for its next try.";
-    say(`Try ${attempt.number} at ${receiver}: ${attempt.result}.${wait}`);
+    say(attempt.wait ? "waited" : "waiting", { receiver, ...attempt });
     await waitBeside(show, set, desk, 420 + attempt.number * 180);
     if (attempt.number === tries.length) return;
     await travel(show, set, capsule, set.path("back", desk), 380, { backwards: true });
@@ -193,8 +193,7 @@ async function accept(show, set, capsule, { event, receiver, desk }, attempt, sa
   await tween(show, 320, (t) => {
     capsule.put("front", end.x - 5 * t, end.y - 14 * t, 90 - 92 * t);
   });
-  const which = attempt.number === 1 ? "first try" : `try ${attempt.number}`;
-  say(`${sentence(event)}: ${receiver} ${attempt.result} on the ${which}.`);
+  say(attempt.number === 1 ? "accepted_first" : "accepted_later", { event, receiver, ...attempt });
 }
 
 async function fail(show, set, capsule, desk) {
@@ -227,8 +226,11 @@ async function bury(show, set, capsule, desk) {
   await tween(show, 300, (t) => open(1 - t));
 }
 
-function sentence(text) {
-  return text[0].toUpperCase() + text.slice(1);
+/** Fills a message. {Event} is the event with a capital letter. */
+function tell(key, values = {}) {
+  const { event = "" } = values;
+  const all = { ...values, Event: event.charAt(0).toUpperCase() + event.slice(1) };
+  return messages[key].replace(/\{(\w+)\}/g, (_, name) => all[name]);
 }
 
 // Pigeons do not like to be poked.
@@ -243,7 +245,7 @@ async function play(journeys) {
   current.abort();
   const show = new AbortController();
   current = show;
-  const say = (text) => { bulletin.textContent = text; };
+  const say = (key, values) => { bulletin.textContent = tell(key, values); };
   const runs = journeys.map(async (journey, order) => {
     await pause(show, 1 + order * 900);
     await perform(show, journey, say);
@@ -255,28 +257,78 @@ async function play(journeys) {
   return !show.signal.aborted;
 }
 
-const slips = [...document.querySelectorAll("[data-journey]")];
-for (const slip of slips) {
-  const journey = JSON.parse(slip.dataset.journey);
-  const button = slip.querySelector(".play");
-  button.hidden = journey.tries.length === 0;
-  button.addEventListener("click", () => {
-    slip.hidePopover();
-    const { room, hand } = stage();
-    const target = room.matches(".tall") ? hand(journey.desk) : office;
-    target.scrollIntoView({ block: room.matches(".tall") ? "center" : "start" });
-    play([journey]);
+/* The slips. The table works alone; the script adds the replay. */
+
+const slips = () => [...document.querySelectorAll("[data-journey]")];
+const journeyOf = (slip) => JSON.parse(slip.dataset.journey);
+
+function offerReplays() {
+  for (const slip of slips()) {
+    slip.querySelector(".play").hidden = journeyOf(slip).tries.length === 0;
+  }
+}
+
+document.getElementById("slips").addEventListener("click", ({ target }) => {
+  if (!target.closest(".play")) return;
+  const slip = target.closest("[data-journey]");
+  const journey = journeyOf(slip);
+  slip.hidePopover();
+  const { room, hand } = stage();
+  const tall = room.matches(".tall");
+  (tall ? hand(journey.desk) : office).scrollIntoView({ block: tall ? "center" : "start" });
+  play([journey]);
+});
+
+offerReplays();
+
+// The opening: the newest event travels to all three desks at once.
+if (slips().length && !still.matches) {
+  bulletin.setAttribute("aria-live", "off");
+  play(slips().slice(0, 3).map(journeyOf)).then((finished) => {
+    if (finished) bulletin.textContent = tell("finished");
+    bulletin.removeAttribute("aria-live");
   });
 }
 
-// The opening: the newest event travels to all three desks at once.
-if (slips.length && !still.matches) {
-  bulletin.setAttribute("aria-live", "off");
-  const newest = slips.slice(0, 3).map((slip) => JSON.parse(slip.dataset.journey));
-  play(newest).then((finished) => {
-    if (finished) {
-      bulletin.textContent = "That was the newest event. Open a pigeonhole to see any delivery again.";
-    }
-    bulletin.removeAttribute("aria-live");
-  });
+/* The language. The plates are plain links. The script only adds the pigeon that
+   carries the new plate: the page changes halfway through its flight, and the next
+   page flies the rest. */
+
+const plates = document.getElementById("plates");
+const courier = document.getElementById("courier");
+const CHANGE_AT = 1000;
+
+function fly(name, from) {
+  document.getElementById("carried").textContent = name;
+  courier.classList.add("flying");
+  const flight = courier.animate([
+    { transform: "translate(105vw, 12svh) rotate(5deg)" },
+    { transform: "translate(60vw, -2svh) rotate(-3deg)", offset: 0.4 },
+    { transform: "translate(30vw, 5svh) rotate(2deg)", offset: 0.65 },
+    { transform: "translate(-110%, -16svh) rotate(-6deg)" },
+  ], 2100);
+  flight.currentTime = from;
+  flight.finished.then(() => courier.classList.remove("flying"));
+}
+
+plates.addEventListener("click", (event) => {
+  const link = event.target.closest("a");
+  if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  const here = link.hreflang === document.documentElement.lang;
+  if (here || still.matches) return;
+  event.preventDefault();
+  fly(link.textContent, 0);
+  setTimeout(() => {
+    sessionStorage.setItem("courier", JSON.stringify({ name: link.textContent, top: scrollY }));
+    location.assign(link.href);
+  }, CHANGE_AT);
+});
+
+const arriving = JSON.parse(sessionStorage.getItem("courier"));
+if (arriving) {
+  sessionStorage.removeItem("courier");
+  scrollTo({ top: arriving.top, behavior: "instant" });
+  fly(arriving.name, CHANGE_AT);
+  shake(stage().neon, FLICKER, 700);
+  document.getElementById("said").textContent = tell("switched");
 }

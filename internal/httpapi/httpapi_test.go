@@ -244,7 +244,7 @@ func TestStatusPageShowsOnlyTheDemo(t *testing.T) {
 
 	res, page := r.get("/")
 	for _, part := range []string{
-		"delivered first time", "delivered on try 3", "gave up after 4",
+		"delivered first time", "delivered on try\u00a03", "gave up after\u00a04",
 		"receiver answered 503", "&#34;number&#34;:3,&#34;accepted&#34;:true",
 		`<link rel="canonical" href="https://relay.example.com/">`,
 	} {
@@ -287,13 +287,63 @@ func TestAssetsOfThePage(t *testing.T) {
 	}
 }
 
+func TestLanguageOfThePage(t *testing.T) {
+	r := start(t)
+	r.call("POST", "/v1/dispatch", cronKey, "")
+	cases := []struct{ name, query, cookie, want string }{
+		{"first visit", "", "", "en"},
+		{"asked for", "?lang=es", "", "es"},
+		{"remembered", "", "es", "es"},
+		{"asked for another", "?lang=en", "es", "en"},
+		{"unknown", "?lang=xx", "yy", "en"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			req, _ := http.NewRequest("GET", r.url+"/"+c.query, nil)
+			req.Header.Set("Accept-Language", "es-MX,es;q=0.9") // ignored on purpose
+			if c.cookie != "" {
+				req.AddCookie(&http.Cookie{Name: "lang", Value: c.cookie})
+			}
+			res, err := http.DefaultClient.Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer res.Body.Close()
+			raw, _ := io.ReadAll(res.Body)
+			if page := string(raw); !strings.Contains(page, `<html lang="`+c.want+`">`) ||
+				!strings.Contains(page, `hreflang="`+c.want+`" lang="`+c.want+`" aria-current="true"`) {
+				t.Errorf("the page is not in %s", c.want)
+			}
+			chosen := c.query == "?lang="+c.want
+			if got := len(res.Cookies()) == 1; got != chosen {
+				t.Errorf("cookie set = %v, want %v", got, chosen)
+			}
+		})
+	}
+
+	_, page := r.get("/?lang=es")
+	for _, part := range []string{
+		"pedido pagado", "entregado a la primera", "el destinatario respondió 503",
+		`<link rel="canonical" href="https://relay.example.com/?lang=es">`,
+		`<link rel="alternate" hreflang="x-default" href="https://relay.example.com/">`,
+	} {
+		if !strings.Contains(page, part) {
+			t.Errorf("the Spanish page lacks %q", part)
+		}
+	}
+	if strings.Contains(page, "receiver answered") {
+		t.Error("the Spanish page has an English result")
+	}
+}
+
 func TestFilesForSearchEngines(t *testing.T) {
 	r := start(t)
 	if _, body := r.get("/robots.txt"); !strings.Contains(body, "Sitemap: https://relay.example.com/sitemap.xml") {
 		t.Errorf("robots.txt = %q", body)
 	}
 	if res, body := r.get("/sitemap.xml"); !strings.HasPrefix(res.Header.Get("Content-Type"), "application/xml") ||
-		!strings.Contains(body, "<loc>https://relay.example.com/</loc>") {
+		!strings.Contains(body, "<loc>https://relay.example.com/</loc>") ||
+		!strings.Contains(body, "<loc>https://relay.example.com/?lang=es</loc>") {
 		t.Errorf("sitemap.xml = %q", body)
 	}
 }
