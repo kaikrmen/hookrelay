@@ -178,7 +178,7 @@ async function perform(show, journey, say) {
       say(`${sentence(event)} for ${receiver} rests in the dead letter drawer, ready to be sent again by hand.`);
       return;
     }
-    const wait = attempt.wait ? ` It waited ${attempt.wait}.` : " It waits for its next try.";
+    const wait = attempt.wait ? ` It waited ${attempt.wait.replace(" ", "\u00a0")}.` : " It waits for its next try.";
     say(`Try ${attempt.number} at ${receiver}: ${attempt.result}.${wait}`);
     await waitBeside(show, set, desk, 420 + attempt.number * 180);
     if (attempt.number === tries.length) return;
