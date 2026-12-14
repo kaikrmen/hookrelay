@@ -6,7 +6,7 @@ A webhook relay in Go. It receives signed events, stores each one once, and deli
 
 This is a personal portfolio project. It is built like a production service, but it has not carried production traffic.
 
-![The delivery board: three receivers per event, one lamp per attempt](docs/board.png)
+![A drawn pneumatic post office: pigeons at three desks, glass tubes with capsules, and a drawer for dead letters](docs/office.png)
 
 ## The problem
 
@@ -35,7 +35,7 @@ set -a; . ./.env; set +a
 go run ./cmd/server
 ```
 
-Open http://localhost:8080. The board fills up within seconds: the demo has a healthy receiver, one that fails twice before it recovers, and one that is always down.
+Open http://localhost:8080. The page is a pneumatic post office run by pigeons, and the capsules are real deliveries. The demo has a healthy receiver, one that fails twice before it recovers, and one that is always down. Open a pigeonhole to see every try with its time and result, and to watch that delivery again.
 
 ## Send your own event
 
@@ -103,7 +103,7 @@ stateDiagram-v2
 | `internal/dispatch` | Delivery attempts, backoff, and the two drivers |
 | `internal/netguard` | HTTP client that cannot reach internal networks |
 | `internal/secretbox` | AES-256-GCM for signing secrets at rest |
-| `internal/httpapi` | Routes, authentication, metrics and the status page |
+| `internal/httpapi` | Routes, authentication, metrics and the page, with its drawing in `web/` |
 | `internal/demo` | The demo source and its three receivers |
 
 ## Design decisions
@@ -122,6 +122,8 @@ Smaller ones:
 - **Half of each retry delay is random.** Deliveries that failed together in an outage do not come back together. The defaults (10 attempts from 10 seconds up) keep trying for between 43 and 85 minutes.
 - **The database clock decides.** Leases and retry times use `now()` in SQL, so instances with different clocks agree.
 - **Metrics come from the database where possible.** Counters in memory would be wrong with several instances. The endpoint counts rows, which is fine at this size and would need a summary table at a larger one.
+- **Every attempt is recorded** with its time, result and duration, in the same statement that updates the delivery. The page replays these records and invents nothing, only the waits are shortened.
+- **The page is server-rendered and drawn in SVG.** There is no framework and no build step. The deliveries are a table that works without JavaScript, and the script only adds motion. With reduced motion the same steps appear as still pictures.
 - **pgx is the only runtime dependency.** Routing, logging, UUIDs, HMAC and encryption come from the standard library. The metrics format is simple enough to print.
 
 ## Security
@@ -137,7 +139,7 @@ Smaller ones:
 | Stolen scheduler key | `CRON_SECRET` only opens `/v1/dispatch`, and the admin key does not open it |
 | Missing configuration | The process refuses to start. There are no default secrets |
 | Slow or huge requests | Timeouts on every phase, 256 KiB per event, 64 KiB read from receivers |
-| Script injection on the page | Escaped templates, no JavaScript, and a policy that forbids it |
+| Script injection on the page | Escaped templates, and a policy that only allows scripts, styles and fonts from this service, nothing inline |
 
 ## API
 
@@ -153,7 +155,7 @@ Smaller ones:
 | `GET` or `POST /v1/dispatch` | cron secret | Deliver what is due, for up to 45 seconds |
 | `GET /metrics` | admin key | Prometheus text format |
 | `GET /healthz`, `GET /readyz` | open | Process is up, database answers |
-| `GET /` | open | Board with the demo source only |
+| `GET /` | open | The post office, with the demo source only |
 
 Keys travel as `Authorization: Bearer <key>`.
 
@@ -177,7 +179,7 @@ Keys travel as `Authorization: Bearer <key>`.
 
 ## Deploy
 
-**Vercel.** `vercel.json` selects the Go preset and a daily cron job. Set `DATABASE_URL`, `ADMIN_API_KEY`, `ENCRYPTION_KEY`, `CRON_SECRET` and `DEMO_ENABLED=true`. For the demo, `DELIVERY_BASE_DELAY=3s` and `DELIVERY_MAX_ATTEMPTS=5` let one dispatch call show the whole story. Then fill the board once:
+**Vercel.** `vercel.json` selects the Go preset and a daily cron job. Set `DATABASE_URL`, `ADMIN_API_KEY`, `ENCRYPTION_KEY`, `CRON_SECRET` and `DEMO_ENABLED=true`. For the demo, `DELIVERY_BASE_DELAY=3s` and `DELIVERY_MAX_ATTEMPTS=5` let one dispatch call show the whole story. Then send the first events:
 
 ```bash
 curl -H "Authorization: Bearer $CRON_SECRET" https://<your domain>/v1/dispatch
@@ -208,4 +210,4 @@ CI also runs `gofmt`, `go vet`, `staticcheck`, the race detector, `govulncheck` 
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The typefaces [Shrikhand](internal/httpapi/web/assets/shrikhand-OFL.txt) and [Signika](internal/httpapi/web/assets/signika-OFL.txt) are under the SIL Open Font License.
