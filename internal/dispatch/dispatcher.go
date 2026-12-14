@@ -167,6 +167,7 @@ func (d *Dispatcher) next(ctx context.Context, eventID string) (bool, error) {
 
 	started := time.Now()
 	outcome := d.decide(job, d.send(ctx, job))
+	outcome.Duration = time.Since(started)
 	recorded, err := d.store.Finish(ctx, job, outcome)
 	if err != nil {
 		return true, fmt.Errorf("record delivery %s: %w", job.ID, err)
@@ -177,7 +178,7 @@ func (d *Dispatcher) next(ctx context.Context, eventID string) (bool, error) {
 	d.log.Info("delivery attempt",
 		"delivery_id", job.ID, "event_id", job.EventID, "destination_id", job.DestinationID,
 		"attempt", job.Attempt, "status", outcome.Status, "http_status", outcome.HTTPStatus,
-		"error", outcome.Error, "recorded", recorded, "duration_ms", time.Since(started).Milliseconds())
+		"error", outcome.Error, "recorded", recorded, "duration_ms", outcome.Duration.Milliseconds())
 	return true, nil
 }
 

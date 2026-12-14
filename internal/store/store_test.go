@@ -147,6 +147,26 @@ func TestAWorkerThatLostItsLeaseCannotOverwrite(t *testing.T) {
 	}
 }
 
+func TestEveryRecordedAttemptStaysInTheHistory(t *testing.T) {
+	s, _ := setup(t, "a")
+	addEvent(t, s, "evt_1", 3)
+	late := claim(t, s, 0)
+	first := claim(t, s, time.Minute)
+	_, err := s.Finish(ctx, late, store.Outcome{Status: store.StatusPending, HTTPStatus: 500})
+	must(t, err)
+	_, err = s.Finish(ctx, first, store.Outcome{Status: store.StatusPending, HTTPStatus: 503, Error: "receiver answered 503", Duration: 40 * time.Millisecond})
+	must(t, err)
+	_, err = s.Finish(ctx, claim(t, s, time.Minute), store.Outcome{Status: store.StatusDelivered, HTTPStatus: 204})
+	must(t, err)
+
+	history, err := s.Attempts(ctx, []string{first.ID})
+	must(t, err)
+	got := history[first.ID]
+	if len(got) != 2 || got[0].Number != 2 || got[0].HTTPStatus != 503 || got[0].DurationMS != 40 || got[1].HTTPStatus != 204 {
+		t.Fatalf("history = %+v", got)
+	}
+}
+
 func TestInterruptedFinalAttemptIsBuriedAndCanBeReplayed(t *testing.T) {
 	s, _ := setup(t, "a")
 	addEvent(t, s, "evt_1", 1)

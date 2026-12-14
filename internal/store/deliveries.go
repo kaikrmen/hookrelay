@@ -115,17 +115,23 @@ type Outcome struct {
 	RetryAfter time.Duration
 	HTTPStatus int
 	Error      string
+	Duration   time.Duration
 }
 
-// Finish records an outcome. It reports false when the lease had expired and
-// another worker owns the delivery now.
+// Finish records an outcome and adds it to the delivery's history. It reports
+// false when the lease had expired and another worker owns the delivery now.
 func (s *Store) Finish(ctx context.Context, job *Job, o Outcome) (bool, error) {
 	tag, err := s.pool.Exec(ctx, `
-		UPDATE deliveries
-		SET status = $3, next_attempt_at = now() + make_interval(secs => $4),
-		    last_status = $5, last_error = $6, updated_at = now()
-		WHERE id = $1 AND attempts = $2 AND status = 'pending'`,
-		job.ID, job.Attempt, o.Status, o.RetryAfter.Seconds(), o.HTTPStatus, o.Error)
+		WITH finished AS (
+			UPDATE deliveries
+			SET status = $3, next_attempt_at = now() + make_interval(secs => $4),
+			    last_status = $5, last_error = $6, updated_at = now()
+			WHERE id = $1 AND attempts = $2 AND status = 'pending'
+			RETURNING id, attempts, last_status, last_error
+		)
+		INSERT INTO attempts (delivery_id, number, http_status, error, duration_ms)
+		SELECT id, attempts, last_status, last_error, $7 FROM finished`,
+		job.ID, job.Attempt, o.Status, o.RetryAfter.Seconds(), o.HTTPStatus, o.Error, o.Duration.Milliseconds())
 	return tag.RowsAffected() == 1, err
 }
 
@@ -194,6 +200,32 @@ func (s *Store) Deliveries(ctx context.Context, source, status string, limit int
 		return nil, err
 	}
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[Delivery])
+}
+
+// Attempt is one recorded try of a delivery.
+type Attempt struct {
+	DeliveryID string
+	Number     int
+	HTTPStatus int
+	Error      string
+	DurationMS int
+	FinishedAt time.Time
+}
+
+// Attempts returns the history of the given deliveries, oldest first.
+func (s *Store) Attempts(ctx context.Context, deliveryIDs []string) (map[string][]Attempt, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT delivery_id::text, number, http_status, error, duration_ms, finished_at
+		FROM attempts WHERE delivery_id = ANY ($1::uuid[]) ORDER BY delivery_id, number`, deliveryIDs)
+	if err != nil {
+		return nil, err
+	}
+	list, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Attempt])
+	history := make(map[string][]Attempt)
+	for _, a := range list {
+		history[a.DeliveryID] = append(history[a.DeliveryID], a)
+	}
+	return history, err
 }
 
 // Stats feeds the metrics endpoint.

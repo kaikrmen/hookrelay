@@ -41,5 +41,15 @@ CREATE TABLE IF NOT EXISTS deliveries (
     UNIQUE (event_id, destination_id)
 );
 
+CREATE TABLE IF NOT EXISTS attempts (
+    delivery_id uuid NOT NULL REFERENCES deliveries (id) ON DELETE CASCADE,
+    number      int NOT NULL,
+    http_status int NOT NULL,
+    error       text NOT NULL,
+    duration_ms int NOT NULL,
+    finished_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (delivery_id, number)
+);
+
 CREATE INDEX IF NOT EXISTS deliveries_due ON deliveries (next_attempt_at) WHERE status = 'pending';
 CREATE INDEX IF NOT EXISTS deliveries_destination ON deliveries (destination_id);
