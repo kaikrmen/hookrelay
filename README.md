@@ -2,7 +2,7 @@
 
 A webhook relay in Go. It receives signed events, stores each one once, and delivers it to every registered destination until the destination accepts it or the attempts run out.
 
-**Live demo:** LIVE_URL
+**Live demo:** https://hookrelay-go.vercel.app
 
 This is a personal portfolio project. It is built like a production service, but it has not carried production traffic.
 
