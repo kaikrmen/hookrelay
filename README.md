@@ -8,6 +8,46 @@ This is a personal portfolio project. It is built like a production service, but
 
 ![A drawn pneumatic post office: pigeons at three desks, glass tubes with capsules, and a drawer for dead letters](docs/office.png)
 
+[Leer en español](#en-español)
+
+## In one minute
+
+**What it is.** A webhook is a message that one system sends to another: "this order was paid". hookrelay stands in the middle. It makes sure the message is genuine, keeps it safe, and delivers it, even if the other system is down at that moment.
+
+**What it is good for.**
+
+- A shop tells the warehouse and the accounting system about each paid order, and neither misses one because of a short outage.
+- A payment provider sends the same event twice, and you want to handle it only once.
+- Your customers register their own webhook addresses, and you do not want to build retries, signatures and network protection yourself.
+
+**Try it.** Open the [live demo](https://hookrelay-go.vercel.app). Every capsule is a real delivery.
+
+1. Watch the three desks: one accepts at once, one fails twice and then works, one is always closed.
+2. Scroll down and open a pigeonhole. You see each try with its time and result.
+3. Press "Watch this delivery" to see that history again. The two plates in the corner change the language.
+
+**Run it and send your first event.** You need Docker, `curl` and `openssl`.
+
+```bash
+git clone https://github.com/kaikrmen/hookrelay && cd hookrelay
+cp .env.example .env
+sed -i.bak "s|^ADMIN_API_KEY=.*|ADMIN_API_KEY=$(openssl rand -hex 24)|; \
+  s|^ENCRYPTION_KEY=.*|ENCRYPTION_KEY=$(openssl rand -base64 32)|" .env
+docker compose up --build
+```
+
+Your own post office is now at http://localhost:8080. To send an event, create a source in another terminal. A source is whoever sends events, and its secret is for signing them:
+
+```bash
+export ADMIN_API_KEY=$(grep ^ADMIN_API_KEY .env | cut -d= -f2)
+curl -H "Authorization: Bearer $ADMIN_API_KEY" localhost:8080/v1/admin/sources -d '{"name":"shop"}'
+
+SOURCE_SECRET=<the secret from the answer> \
+  scripts/send-event.sh http://localhost:8080 shop evt_1 '{"type":"order.paid"}'
+```
+
+The answer is `202`: stored. Send it again and you get `200` with `"duplicate":true`, because it already has that one. The section [Send your own event](#send-your-own-event) adds a destination and shows how to replay a delivery.
+
 ## The problem
 
 Sending a webhook looks like one HTTP request. In practice the receiver is down for ten minutes, the sender retries and the order is created twice, someone posts a forged event, or a customer registers `http://169.254.169.254/` as a destination. Each service that sends webhooks has to solve the same problems again.
@@ -124,6 +164,7 @@ Smaller ones:
 - **Metrics come from the database where possible.** Counters in memory would be wrong with several instances. The endpoint counts rows, which is fine at this size and would need a summary table at a larger one.
 - **Every attempt is recorded** with its time, result and duration, in the same statement that updates the delivery. The page replays these records and invents nothing, only the waits are shortened.
 - **The page is server-rendered and drawn in SVG.** There is no framework and no build step. The deliveries are a table that works without JavaScript, and the script only adds motion. With reduced motion the same steps appear as still pictures.
+- **The page speaks English and Spanish.** The texts are in `web/en.json` and `web/es.json`, and a test fails if one of them lacks a text. The first visit is always in English, and a choice is kept in a cookie. The script cannot make requests, so a change of language is a normal page load, and the pigeon continues its flight on the next page.
 - **pgx is the only runtime dependency.** Routing, logging, UUIDs, HMAC and encryption come from the standard library. The metrics format is simple enough to print.
 
 ## Security
@@ -207,6 +248,44 @@ CI also runs `gofmt`, `go vet`, `staticcheck`, the race detector, `govulncheck` 
 - Secrets cannot be rotated through the API yet, although verification already accepts several signatures per request.
 - Stored events are never deleted. A real installation needs a retention job.
 - One admin key for everything: there are no users, roles or audit log.
+
+## En español
+
+**Qué es.** Un webhook es un aviso que un sistema le manda a otro: "este pedido ya se pagó". hookrelay se pone en medio. Comprueba que el aviso sea auténtico, lo guarda y lo entrega, aunque el otro sistema esté caído en ese momento.
+
+**Para qué sirve.**
+
+- Una tienda avisa de cada pedido pagado al almacén y a contabilidad, y ninguno se queda sin el aviso por una caída corta.
+- Un proveedor de pagos manda dos veces el mismo evento y quieres procesarlo una sola vez.
+- Tus clientes registran sus propias direcciones de webhook y no quieres programar tú los reintentos, las firmas y la protección de la red.
+
+**Pruébalo en un minuto.** Abre la [demo en español](https://hookrelay-go.vercel.app/?lang=es). Cada cápsula es una entrega real.
+
+1. Mira los tres mostradores: uno acepta a la primera, otro falla dos veces y luego funciona, y el último siempre está cerrado.
+2. Baja y abre un casillero. Verás cada intento con su hora y su resultado.
+3. Presiona "Ver esta entrega" para repetir esa historia en la oficina.
+
+**Córrelo en tu computadora.** Necesitas Docker, `curl` y `openssl`.
+
+```bash
+git clone https://github.com/kaikrmen/hookrelay && cd hookrelay
+cp .env.example .env
+sed -i.bak "s|^ADMIN_API_KEY=.*|ADMIN_API_KEY=$(openssl rand -hex 24)|; \
+  s|^ENCRYPTION_KEY=.*|ENCRYPTION_KEY=$(openssl rand -base64 32)|" .env
+docker compose up --build
+```
+
+Tu propia oficina queda en http://localhost:8080. Para mandar tu primer evento, crea una fuente desde otra terminal. Una fuente es quien envía los eventos, y su secreto sirve para firmarlos:
+
+```bash
+export ADMIN_API_KEY=$(grep ^ADMIN_API_KEY .env | cut -d= -f2)
+curl -H "Authorization: Bearer $ADMIN_API_KEY" localhost:8080/v1/admin/sources -d '{"name":"shop"}'
+
+SOURCE_SECRET=<el secreto de la respuesta> \
+  scripts/send-event.sh http://localhost:8080 shop evt_1 '{"type":"order.paid"}'
+```
+
+La respuesta es `202`: guardado. Si lo mandas otra vez recibes `200` con `"duplicate":true`, porque ya lo tenía. El resto de este documento, en inglés, explica la arquitectura, las decisiones y la seguridad.
 
 ## License
 
